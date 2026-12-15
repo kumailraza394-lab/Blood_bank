@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood Donor &amp; Emergency Blood Bank — Public Portal</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-mode="public">
+<header class="top">
+  <div>
+    <h1>Blood Donor &amp; Emergency Blood Bank</h1>
+    <div class="top-sub">Find Hospitals, Available Blood Groups by City &amp; Emergency Donors</div>
+  </div>
+  <div class="top-actions">
+    <button id="refresh-btn" class="btn ghost" type="button">Refresh</button>
+    <a href="admin.html" class="btn ghost">Hospital Admin / Sign Up</a>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="stock" role="tab">Hospitals &amp; Live Blood Stock</button>
+  <button class="tab" data-tab="match" role="tab">Find Compatible Donors (WhatsApp)</button>
+  <button class="tab" data-tab="donors" role="tab">Donor Directory</button>
+</nav>
+
+<main>
+<!-- TAB 1: HOSPITALS & LIVE BLOOD STOCK -->
+<section id="tab-stock" class="panel active">
+  <div class="cards8" id="stock-cards"></div>
+
+  <div class="card">
+    <div class="bar">
+      <h2>Registered Hospitals &amp; Available Blood Summary</h2>
+      <div class="filters">
+        <select id="pub-city-filter"><option value="">All cities</option></select>
+      </div>
+    </div>
+    <p class="hint">All hospitals registered via the Admin Portal appear here automatically with their city, contact, and ready blood stock.</p>
+    <div class="scroll" id="banks-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <h2>Cleared &amp; Ready Blood Units</h2>
+      <div class="filters">
+        <select id="pub-bank-filter"><option value="">All hospitals</option></select>
+      </div>
+    </div>
+    <div class="scroll" id="stock-table"></div>
+  </div>
+</section>
+
+<!-- TAB 2: COMPATIBLE DONOR MATCHER + WHATSAPP PNG APPEAL -->
+<section id="tab-match" class="panel">
+  <div class="card">
+    <div class="bar">
+      <h2>Emergency Donor Matcher &amp; WhatsApp Appeal Card</h2>
+      <div class="filters">
+        <select id="m-group"></select>
+        <select id="m-city"></select>
+        <input id="m-hosp" placeholder="Hospital name (for Appeal Card)">
+      </div>
+    </div>
+    <p class="hint" id="m-note"></p>
+    <div class="scroll" id="m-table"></div>
+  </div>
+  <div class="card"><h2>Critical Low-Stock Alerts (Under 2 Units)</h2><div id="low-alerts"></div></div>
+</section>
+
+<!-- TAB 3: DONOR DIRECTORY -->
+<section id="tab-donors" class="panel">
+  <div class="card">
+    <div class="bar">
+      <h2>Registered Donors <small id="donor-count"></small></h2>
+      <div class="filters">
+        <input id="f-search" type="search" placeholder="Search name, city">
+        <select id="f-group"></select>
+        <select id="f-elig"><option value="">All eligibility</option><option value="eligible">Eligible now</option><option value="cooldown">In 90-day cooldown</option></select>
+      </div>
+    </div>
+    <div class="scroll" id="donor-table"></div>
+  </div>
+</section>
+</main>
+
+<div id="toast" role="status"></div>
+<script type="module" src="app.js?v=15"></script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Admin Portal — Blood Bank Management System</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+.pass-wrap{position:relative;display:flex;align-items:center;margin-top:4px}
+.pass-wrap input{margin-top:0;padding-right:56px}
+.pass-toggle{position:absolute;right:8px;background:none;border:0;color:var(--red);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;padding:4px 6px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(42,27,30,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal-backdrop.open{display:flex}
+.modal-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;width:100%;max-width:500px;box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.link-btn{background:none;border:0;color:var(--red);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;padding:0;text-decoration:underline}
+.sec-q-box{background:#fbf6f6;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:.9rem}
+</style>
+</head>
+<body data-mode="admin">
+<header class="top">
+  <div>
+    <h1>Hospital &amp; Blood Bank Admin Portal</h1>
+    <div class="top-sub" id="admin-welcome">Create a Hospital Account or Login</div>
+  </div>
+  <div class="top-actions">
+    <a href="index.html" class="btn ghost">Public Portal</a>
+    <button id="refresh-btn" class="btn ghost" type="button" style="display:none">Refresh</button>
+    <button id="logout-btn" class="btn ghost" type="button" style="display:none">Logout</button>
+  </div>
+</header>
+
+<!-- AUTHENTICATION VIEW (NO AUTOFILL + CLEAN LOGIN / CREATE + BOTTOM FORGOT LINK) -->
+<section id="login-view" class="login-box" style="max-width:480px">
+  <div class="pills" style="margin-bottom:16px">
+    <button class="pill active" type="button" id="show-signup-btn">Create Account</button>
+    <button class="pill" type="button" id="show-login-btn">Login</button>
+  </div>
+
+  <!-- 1. CREATE HOSPITAL ADMIN ACCOUNT FORM -->
+  <form id="signup-form" autocomplete="off" novalidate>
+    <h2>Register Hospital / Blood Bank</h2>
+    <p class="hint">Create your hospital admin account first. Your hospital, city, and cleared blood stock will automatically appear on the Public Portal.</p>
+    <label>Hospital / Blood Bank Name<input id="s-hosp" autocomplete="off" placeholder="e.g. DHQ Hospital Blood Bank" required><small class="err" id="e-s-hosp"></small></label>
+    <div class="row2">
+      <label>City<input id="s-city" list="city-list" autocomplete="off" placeholder="e.g. Bhakkar" required><small class="err" id="e-s-city"></small></label>
+      <label>Hospital Phone (03XX-XXXXXXX)<input id="s-phone" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="0300-1234567" required><small class="err" id="e-s-phone"></small></label>
+    </div>
+    <label>Admin Full Name<input id="s-name" autocomplete="off" placeholder="e.g. Dr. Muhammad Hashir" required><small class="err" id="e-s-name"></small></label>
+    <div class="row2">
+      <label>Username<input id="s-user" name="new_admin_user" autocomplete="off" placeholder="e.g. dhq_bhakkar" required><small class="err" id="e-s-user"></small></label>
+      <label>Password
+        <div class="pass-wrap">
+          <input id="s-pass" name="new_admin_pass" type="password" autocomplete="new-password" placeholder="Min 4 characters" required>
+          <button type="button" class="pass-toggle" data-target="s-pass">Show</button>
+        </div>
+        <small class="err" id="e-s-pass"></small>
+      </label>
+    </div>
+    <button class="btn" type="submit" style="width:100%;margin-top:8px">Create Account &amp; Open Dashboard</button>
+  </form>
+
+  <!-- 2. LOGIN FORM -->
+  <form id="login-form" style="display:none" autocomplete="off" novalidate>
+    <h2>Staff / Admin Login</h2>
+    <p class="hint">Login to manage your hospital's donors, lab screening, and emergency blood issues.</p>
+    <label>Username<input id="l-user" name="staff_login_user" autocomplete="off" placeholder="Enter username" required></label>
+    <label>Password
+      <div class="pass-wrap">
+        <input id="l-pass" name="staff_login_pass" type="password" autocomplete="new-password" placeholder="Enter password" required>
+        <button type="button" class="pass-toggle" data-target="l-pass">Show</button>
+      </div>
+    </label>
+    <small class="err" id="e-login"></small>
+    <button class="btn" type="submit" style="width:100%;margin-top:8px">Login</button>
+    <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+      <button type="button" class="link-btn" id="forgot-link-btn">Forgot Password?</button>
+    </div>
+  </form>
+
+  <!-- 3. FORGOT PASSWORD RESET FORM (USES ADMIN'S SAVED SECURITY QUESTION) -->
+  <form id="forgot-form" style="display:none" autocomplete="off" novalidate>
+    <h2>Reset Forgotten Password</h2>
+    <p class="hint">Verify using the Security Question &amp; Answer saved inside your Admin Account.</p>
+    <label>Username
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <input id="fp-user" autocomplete="off" placeholder="Enter your username" style="margin-top:0" required>
+        <button type="button" class="btn ghost dark" id="fp-find-btn" style="white-space:nowrap">Find Account</button>
+      </div>
+      <small class="err" id="e-fp-user"></small>
+    </label>
+
+    <div id="fp-step2" style="display:none">
+      <div class="sec-q-box">
+        <small style="color:var(--mute);display:block">Your Saved Security Question:</small>
+        <b id="fp-question-text"></b>
+      </div>
+      <label>Security Answer<input id="fp-answer" autocomplete="off" placeholder="Enter your saved answer" required><small class="err" id="e-fp-answer"></small></label>
+      <label>New Password
+        <div class="pass-wrap">
+          <input id="fp-new-pass" type="password" autocomplete="new-password" placeholder="Min 4 characters" required>
+          <button type="button" class="pass-toggle" data-target="fp-new-pass">Show</button>
+        </div>
+        <small class="err" id="e-fp-new-pass"></small>
+      </label>
+      <button class="btn" type="submit" style="width:100%;margin-top:8px">Reset Password</button>
+    </div>
+
+    <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+      <button type="button" class="link-btn" id="back-to-login-btn">Back to Login</button>
+    </div>
+  </form>
+</section>
+
+<datalist id="city-list"><option>Bhakkar</option><option>Islamabad</option><option>Rawalpindi</option><option>Lahore</option><option>Karachi</option><option>Multan</option></datalist>
+
+<!-- ADMIN DASHBOARD (Hidden until account created / logged in) -->
+<div id="admin-app" style="display:none">
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="donors" role="tab">Donors &amp; Donations</button>
+  <button class="tab" data-tab="stock" role="tab">My Hospital Stock &amp; Lab</button>
+  <button class="tab" data-tab="emergency" role="tab">Emergency FIFO &amp; Slips</button>
+  <button class="tab" data-tab="match" role="tab">AI Matching &amp; WhatsApp</button>
+  <button class="tab" data-tab="reports" role="tab">Analytics &amp; Reports</button>
+  <button class="tab" data-tab="audit" role="tab">Audit Logs</button>
+  <button class="tab" data-tab="security" role="tab">Account &amp; Security</button>
+</nav>
+
+<main>
+<!-- TAB 1: DONORS & DONATIONS -->
+<section id="tab-donors" class="panel active">
+  <div class="grid2">
+    <form id="reg-form" class="card" novalidate>
+      <h2>1. Register Donor</h2>
+      <label>Full name<input id="r-name" autocomplete="off"><small class="err" id="e-r-name"></small></label>
+      <label>CNIC (XXXXX-XXXXXXX-X)<input id="r-cnic" inputmode="numeric" maxlength="15" placeholder="42101-1234567-8"><small class="err" id="e-r-cnic"></small></label>
+      <div class="row2">
+        <label>Blood group<select id="r-group"></select><small class="err" id="e-r-group"></small></label>
+        <label>Phone (03XX-XXXXXXX)<input id="r-phone" inputmode="numeric" maxlength="12" placeholder="0300-1234567"><small class="err" id="e-r-phone"></small></label>
+      </div>
+      <div class="row2">
+        <label>City<input id="r-city" list="city-list"><small class="err" id="e-r-city"></small></label>
+        <label>Last donation date (optional)<input id="r-last" type="date"><small class="err" id="e-r-last"></small></label>
+      </div>
+      <button class="btn" type="submit">Register Donor</button>
+    </form>
+
+    <form id="don-form" class="card" novalidate>
+      <h2>2. Record Donation at My Hospital</h2>
+      <p class="hint" id="my-bank-label"></p>
+      <label>Donor<select id="n-donor"></select><small class="err" id="e-n-donor"></small></label>
+      <div class="row2">
+        <label>Volume (ml)<input id="n-vol" type="number" value="450" min="200" max="600"><small class="err" id="e-n-vol"></small></label>
+        <label>Donation date<input id="n-date" type="date"><small class="err" id="e-n-date"></small></label>
+      </div>
+      <p class="hint">90-day cooldown enforced by DB trigger. New units start with <b>Pending</b> lab screening.</p>
+      <button class="btn" type="submit">Record Donation</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <h2>Registered Donors <small id="donor-count"></small></h2>
+      <div class="filters">
+        <input id="f-search" type="search" placeholder="Search name, CNIC, phone, city">
+        <select id="f-group"></select>
+        <select id="f-elig"><option value="">All eligibility</option><option value="eligible">Eligible</option><option value="cooldown">In cooldown</option></select>
+      </div>
+    </div>
+    <div class="scroll" id="donor-table"></div>
+  </div>
+</section>
+
+<!-- TAB 2: INVENTORY & LAB SCREENING -->
+<section id="tab-stock" class="panel">
+  <div class="cards8" id="stock-cards"></div>
+  <div class="card">
+    <div class="bar">
+      <h2>My Hospital Blood Inventory &amp; Lab Screening</h2>
+      <div class="pills" id="stock-filters">
+        <button class="pill active" data-f="All">All</button>
+        <button class="pill" data-f="Pending">Pending Lab</button>
+        <button class="pill" data-f="Available">Cleared &amp; Ready</button>
+        <button class="pill" data-f="Expiring Soon">Expiring Soon</button>
+        <button class="pill" data-f="Expired">Expired</button>
+        <button class="pill" data-f="Rejected">Rejected</button>
+        <button class="pill" data-f="Used">Used</button>
+      </div>
+    </div>
+    <p class="hint">Click <b>Clear Lab</b> once blood tests pass—your unit will immediately become visible on the Public Portal.</p>
+    <div class="scroll" id="stock-table"></div>
+  </div>
+</section>
+
+<!-- TAB 3: EMERGENCY FIFO & ISSUE SLIPS -->
+<section id="tab-emergency" class="panel">
+  <form id="req-form" class="card narrow" novalidate>
+    <h2>Emergency Blood Request &amp; FIFO Allocation</h2>
+    <div class="row2">
+      <label>Patient name<input id="x-patient"><small class="err" id="e-x-patient"></small></label>
+      <label>Receiving Ward / Hospital<input id="x-hospital"><small class="err" id="e-x-hospital"></small></label>
+    </div>
+    <div class="row3">
+      <label>Blood group needed<select id="x-group"></select><small class="err" id="e-x-group"></small></label>
+      <label>Units required<input id="x-units" type="number" min="1" max="20" value="1"><small class="err" id="e-x-units"></small></label>
+      <label>Urgency<select id="x-urg"><option>Critical</option><option>High</option><option selected>Normal</option></select></label>
+    </div>
+    <label class="check"><input id="x-compat" type="checkbox" checked> Use compatible groups if exact cleared stock runs short</label>
+    <p class="hint">FIFO Allocation: issues oldest non-expired <b>Cleared</b> units from your hospital first.</p>
+    <button class="btn" type="submit">Allocate Blood Units</button>
+    <div id="x-result" aria-live="polite"></div>
+  </form>
+  <div class="card"><h2>Fulfillment History &amp; Issue Vouchers</h2><div class="scroll" id="x-history"></div></div>
+</section>
+
+<!-- TAB 4: MATCHING & WHATSAPP -->
+<section id="tab-match" class="panel">
+  <div class="card">
+    <div class="bar">
+      <h2>Compatible Donor Matcher</h2>
+      <div class="filters">
+        <select id="m-group"></select>
+        <select id="m-city"></select>
+        <input id="m-hosp" placeholder="Hospital name (optional)">
+      </div>
+    </div>
+    <p class="hint" id="m-note"></p>
+    <div class="scroll" id="m-table"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Low-Stock Alerts (Under 2 Cleared Units)</h2><div id="low-alerts"></div></div>
+    <div class="card"><h2>Expiring Within 7 Days</h2><div class="scroll" id="exp-alerts"></div></div>
+  </div>
+</section>
+
+<!-- TAB 5: ANALYTICS CHARTS & REPORTS -->
+<section id="tab-reports" class="panel">
+  <div class="grid2">
+    <div class="card">
+      <h2>My Hospital Usable Stock</h2>
+      <div class="chart-wrap"><canvas id="chart-stock"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Inventory Status Breakdown</h2>
+      <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="bar">
+      <h2 id="rp-title">Report</h2>
+      <div class="filters">
+        <select id="rp-select">
+          <option value="stock">Blood Group Stock Summary</option>
+          <option value="monthly">Monthly Donations Report</option>
+          <option value="waste">Expiry &amp; Lab Wastage Analysis</option>
+          <option value="top">Top Active Donors</option>
+        </select>
+        <button class="btn ghost dark" id="rp-csv" type="button">Export CSV</button>
+        <button class="btn ghost dark" id="rp-print" type="button">Print</button>
+      </div>
+    </div>
+    <div class="scroll" id="rp-table"></div>
+  </div>
+</section>
+
+<!-- TAB 6: AUDIT LOGS -->
+<section id="tab-audit" class="panel">
+  <div class="card">
+    <div class="bar">
+      <h2>System Audit Trail</h2>
+      <span class="hint">Tracks hospital registrations, security updates, donor edits, lab clearances, and allocations</span>
+    </div>
+    <div class="scroll" id="audit-table"></div>
+  </div>
+</section>
+
+<!-- TAB 7: ACCOUNT & SECURITY SETTINGS (INSIDE ADMIN ONLY) -->
+<section id="tab-security" class="panel">
+  <div class="grid2">
+    <!-- CHANGE PASSWORD FORM -->
+    <form id="sec-pass-form" class="card" novalidate>
+      <h2>1. Change Admin Password</h2>
+      <p class="hint">Update your login password. Requires your current password for verification.</p>
+      <label>Current Password
+        <div class="pass-wrap">
+          <input id="cp-old" type="password" autocomplete="new-password" placeholder="Enter current password" required>
+          <button type="button" class="pass-toggle" data-target="cp-old">Show</button>
+        </div>
+        <small class="err" id="e-cp-old"></small>
+      </label>
+      <label>New Password
+        <div class="pass-wrap">
+          <input id="cp-new" type="password" autocomplete="new-password" placeholder="Min 4 characters" required>
+          <button type="button" class="pass-toggle" data-target="cp-new">Show</button>
+        </div>
+        <small class="err" id="e-cp-new"></small>
+      </label>
+      <label>Confirm New Password
+        <div class="pass-wrap">
+          <input id="cp-confirm" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
+          <button type="button" class="pass-toggle" data-target="cp-confirm">Show</button>
+        </div>
+        <small class="err" id="e-cp-confirm"></small>
+      </label>
+      <button class="btn" type="submit">Update Password</button>
+    </form>
+
+    <!-- CHANGE SECURITY QUESTION & ANSWER FORM -->
+    <form id="sec-qa-form" class="card" novalidate>
+      <h2>2. Security Question &amp; Answer Settings</h2>
+      <p class="hint">Set or update your recovery question here. It will be used if you ever click <b>Forgot Password?</b> on the login screen.</p>
+      <div class="sec-q-box">
+        <small style="color:var(--mute);display:block">Current Saved Security Question:</small>
+        <b id="cur-sec-q-display">Loading...</b>
+      </div>
+      <label>Select Security Question
+        <select id="adm-sec-q"></select>
+      </label>
+      <label id="adm-custom-q-wrap" style="display:none">Write Your Custom Security Question
+        <input id="adm-custom-q" autocomplete="off" placeholder="e.g. What is my best friend's name?">
+        <small class="err" id="e-adm-custom-q"></small>
+      </label>
+      <label>Security Answer
+        <input id="adm-sec-a" autocomplete="off" placeholder="Enter security answer" required>
+        <small class="err" id="e-adm-sec-a"></small>
+      </label>
+      <label>Confirm with Current Password
+        <div class="pass-wrap">
+          <input id="adm-sec-pass" type="password" autocomplete="new-password" placeholder="Enter current password to save" required>
+          <button type="button" class="pass-toggle" data-target="adm-sec-pass">Show</button>
+        </div>
+        <small class="err" id="e-adm-sec-pass"></small>
+      </label>
+      <button class="btn" type="submit">Save Security Question</button>
+    </form>
+  </div>
+</section>
+</main>
+</div>
+
+<!-- EDIT DONOR MODAL -->
+<div id="edit-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="bar">
+      <h2>Edit Donor Details</h2>
+      <button type="button" class="pill" id="close-edit-btn">Cancel</button>
+    </div>
+    <form id="edit-form" novalidate>
+      <input type="hidden" id="ed-id">
+      <label>Full name<input id="ed-name" autocomplete="off"><small class="err" id="e-ed-name"></small></label>
+      <label>CNIC (XXXXX-XXXXXXX-X)<input id="ed-cnic" inputmode="numeric" maxlength="15"><small class="err" id="e-ed-cnic"></small></label>
+      <div class="row2">
+        <label>Blood group<select id="ed-group"></select><small class="err" id="e-ed-group"></small></label>
+        <label>Phone (03XX-XXXXXXX)<input id="ed-phone" inputmode="numeric" maxlength="12"><small class="err" id="e-ed-phone"></small></label>
+      </div>
+      <div class="row2">
+        <label>City<input id="ed-city" list="city-list"><small class="err" id="e-ed-city"></small></label>
+        <label>Last donation date (optional)<input id="ed-last" type="date"><small class="err" id="e-ed-last"></small></label>
+      </div>
+      <button class="btn" type="submit" style="width:100%;margin-top:8px">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<div id="print-slip"></div>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js?v=15"></script>
+</body>
+</html>
