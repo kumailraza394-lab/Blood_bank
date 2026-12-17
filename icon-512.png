@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgLight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#f1f5f9" />
+    </linearGradient>
+    <linearGradient id="redDrop" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#b91c1c" flood-opacity="0.22" />
+    </filter>
+  </defs>
+
+  
+  <rect width="512" height="512" rx="112" fill="url(#bgLight)" />
+  <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#e2e8f0" stroke-width="6" />
+
+  
+  <g filter="url(#dropShadow)">
+    <path d="M256 76C256 76 122 238 122 328a134 134 0 0 0 268 0C390 238 256 76 256 76Z" fill="url(#redDrop)" />
+  </g>
+
+  
+  <path d="M180 310c0-42 26-90 54-130-16 42-28 84-28 120 0 22 6 42 16 58-26-8-42-26-42-48Z" fill="#ffffff" fill-opacity="0.18" />
+
+  
+  <rect x="234" y="254" width="44" height="128" rx="10" fill="#ffffff" />
+  <rect x="192" y="296" width="128" height="44" rx="10" fill="#ffffff" />
+</svg>

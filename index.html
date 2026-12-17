@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood Donor &amp; Emergency Blood Bank — Public Portal</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23dc2626' d='M16 3C16 3 6 14.5 6 21a10 10 0 0 0 20 0C26 14.5 16 3 16 3z'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+.slip-qr-row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding-top:14px;border-top:1px dashed #64748b}
+.slip-qr-box{display:flex;align-items:center;gap:10px;border:1px solid #cbd5e1;padding:8px 12px;border-radius:8px;background:#f8fafc}
+.kpi-picker-wrap{position:relative}
+.kpi.clickable{cursor:pointer;position:relative}
+.kpi.clickable:hover{border-color:var(--primary);background:var(--primary-soft)}
+.kpi.clickable.active{border-color:var(--primary-d);box-shadow:0 0 0 3px rgba(15,118,110,.2);background:var(--primary-soft)}
+.kpi-sub{display:block;font-size:.74rem;color:var(--primary-d);font-weight:700;margin-top:4px}
+.kpi-dropdown{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;min-width:250px;background:#fff;border:1px solid var(--primary);border-radius:12px;box-shadow:0 14px 32px rgba(15,23,42,.18);z-index:35;padding:10px}
+.kpi-dropdown.open{display:block}
+.kpi-dd-search{width:100%;margin:0 0 8px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;font:inherit;font-size:.86rem}
+.kpi-dd-list{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.kpi-dd-item{width:100%;border:0;background:var(--surface-2);color:var(--ink);padding:8px 10px;border-radius:8px;font:inherit;font-size:.86rem;font-weight:600;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi-dd-item:hover{background:var(--primary-soft);color:var(--primary-d)}
+.kpi-dd-item.active{background:var(--primary);color:#fff}
+.kpi-dd-empty{padding:10px;text-align:center;color:var(--mute);font-size:.84rem}
+</style>
+</head>
+<body data-mode="public">
+<header class="top">
+  <div class="brand-lockup">
+    <button type="button" class="menu-burger" id="open-vdrawer-btn" aria-label="Toggle Dashboard Menu" title="Toggle Dashboard Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="brand-drop" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+        <path d="M12 2.5C12 2.5 5 10.8 5 15.5a7 7 0 0 0 14 0C19 10.8 12 2.5 12 2.5Z" fill="#ff5a67"/>
+        <path d="M8.5 15.8h2.1l1.2-2.6 1.5 5.2 1.2-2.6h1" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <div>
+      <h1>Blood Donor &amp; Emergency Blood Bank</h1>
+      <div class="top-sub">Click Registered Cities or Hospitals Badge to Search &amp; Filter</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="refresh-btn" class="btn ghost" type="button">Refresh</button>
+    <a href="admin.html" class="btn ghost">Hospital Admin / Sign Up</a>
+  </div>
+</header>
+
+<aside class="v-drawer" id="vdrawer" aria-label="Dashboard Navigation">
+  <div class="v-drawer-head">
+    <div>
+      <strong>Blood Bank Dashboard</strong>
+      <small>Select a section to view</small>
+    </div>
+    <button type="button" class="v-drawer-close" id="close-vdrawer-btn" aria-label="Close Menu">&times;</button>
+  </div>
+  <nav class="v-drawer-nav">
+    <div class="v-drawer-group-title">Dashboard Views</div>
+    <button type="button" class="v-nav-item active" data-vnav-tab="stock" data-vnav-target="kpi-strip"><span class="v-nav-dot"></span>Live Summary &amp; Filter</button>
+    <button type="button" class="v-nav-item" data-vnav-tab="stock" data-vnav-target="pub-donate-form"><span class="v-nav-dot"></span>Donate Blood Appeal (3-Day Lab)</button>
+    <button type="button" class="v-nav-item" data-vnav-tab="stock" data-vnav-target="sec-track-appeal"><span class="v-nav-dot"></span>Track My Appeal Status</button>
+
+    <div class="v-drawer-group-title">Donors &amp; Emergency</div>
+    <button type="button" class="v-nav-item" data-vnav-tab="match"><span class="v-nav-dot"></span>Find Compatible Donors (WhatsApp)</button>
+    <button type="button" class="v-nav-item" data-vnav-tab="donors"><span class="v-nav-dot"></span>Donor Directory &amp; Appeals</button>
+  </nav>
+</aside>
+
+<nav class="tabs is-vertical-hidden" role="tablist">
+  <button class="tab active" data-tab="stock" role="tab">Dashboard &amp; Live Stock</button>
+  <button class="tab" data-tab="match" role="tab">Find Compatible Donors (WhatsApp)</button>
+  <button class="tab" data-tab="donors" role="tab">Donor Directory</button>
+</nav>
+
+<main>
+<section id="tab-stock" class="panel active">
+  <div id="kpi-strip" class="kpi-strip">
+    <div class="kpi-picker-wrap">
+      <div class="kpi clickable" id="badge-city" role="button" tabindex="0" aria-expanded="false">
+        <small>Registered Cities</small>
+        <b id="kpi-city-count">0</b>
+        <span class="kpi-sub" id="kpi-city-label">Click to select city &#9662;</span>
+      </div>
+      <div class="kpi-dropdown" id="dd-city">
+        <input type="search" class="kpi-dd-search" id="search-city-dd" placeholder="Search city..." autocomplete="off">
+        <div class="kpi-dd-list" id="list-city-dd"></div>
+      </div>
+    </div>
+
+    <div class="kpi-picker-wrap">
+      <div class="kpi clickable" id="badge-hosp" role="button" tabindex="0" aria-expanded="false">
+        <small>Registered Hospitals</small>
+        <b id="kpi-hosp-count">0</b>
+        <span class="kpi-sub" id="kpi-hosp-label">Click to select hospital &#9662;</span>
+      </div>
+      <div class="kpi-dropdown" id="dd-hosp">
+        <input type="search" class="kpi-dd-search" id="search-hosp-dd" placeholder="Search hospital..." autocomplete="off">
+        <div class="kpi-dd-list" id="list-hosp-dd"></div>
+      </div>
+    </div>
+
+    <div class="kpi">
+      <small>Cleared Ready Units</small>
+      <b id="kpi-ready-count">0</b>
+      <span class="kpi-sub" id="kpi-ready-label">All network stock</span>
+    </div>
+
+    <div class="kpi">
+      <small>Eligible Donors</small>
+      <b id="kpi-donor-count">0 / 0</b>
+      <span class="kpi-sub">Ready to donate now</span>
+    </div>
+  </div>
+
+  <input type="hidden" id="pub-city-filter" value="">
+  <input type="hidden" id="pub-bank-filter" value="">
+
+  <div id="selected-hospital-workspace" style="display:none">
+    <div class="card" id="sec-hosp-banner">
+      <div class="bar" style="margin-bottom:4px">
+        <div>
+          <span class="dash-chip">Active Selection</span>
+          <h2 id="hosp-active-title" style="margin-top:4px"></h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span id="hosp-active-meta" class="hint" style="margin:0"></span>
+          <button type="button" class="pill" id="clear-pub-selection-btn">Clear Selection</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards8" id="stock-cards"></div>
+
+    <div class="grid2">
+      <div class="card" id="sec-pub-finder">
+        <span class="dash-chip">Compatibility Guide</span>
+        <h2 style="margin-top:6px">Blood Group Compatibility</h2>
+        <p class="hint">Select a blood group below to view donor &amp; receiver compatibility:</p>
+        <div class="pills" id="compat-group-pills" style="margin-bottom:10px"></div>
+        <div id="compat-detail-box" class="compat-box"></div>
+      </div>
+
+      <form id="pub-order-form" class="card" novalidate>
+        <span class="dash-chip">24-Hour Blood Hold</span>
+        <h2 style="margin-top:6px">Order / Reserve Blood from <span id="ord-hosp-label">Hospital</span></h2>
+        <p class="hint">Reserved units are held from hospital stock for <b>24 hours</b>. Un-used holds auto-return to stock after 24 hours.</p>
+        <div class="row2">
+          <label>Hospital / Blood Bank<select id="ord-bank" required></select><small class="err" id="e-ord-bank"></small></label>
+          <label>Blood Group<select id="ord-group" required></select><small class="err" id="e-ord-group"></small></label>
+        </div>
+        <div class="row2">
+          <label>Patient Name<input id="ord-patient" placeholder="e.g. Tariq Mehmood" required><small class="err" id="e-ord-patient"></small></label>
+          <label>Phone (03XX-XXXXXXX)<input id="ord-phone" inputmode="numeric" maxlength="12" placeholder="0300-1234567" required><small class="err" id="e-ord-phone"></small></label>
+        </div>
+        <label style="max-width:180px">Units Required<input id="ord-units" type="number" min="1" max="10" value="1" required><small class="err" id="e-ord-units"></small></label>
+        <button class="btn" type="submit">Reserve Blood (24h Hold)</button>
+        <div id="ord-result" aria-live="polite"></div>
+      </form>
+    </div>
+
+    <div class="card" id="sec-pub-holds">
+      <div class="bar">
+        <h2>Active 24-Hour Reservations</h2>
+      </div>
+      <p class="hint">Shows blood units currently on 24-hour hold with live remaining time.</p>
+      <div class="scroll" id="pub-orders-table"></div>
+    </div>
+
+    <div class="card">
+      <div class="bar">
+        <h2>Cleared &amp; Ready Blood Units</h2>
+      </div>
+      <div class="scroll" id="stock-table"></div>
+    </div>
+  </div>
+
+  <form id="pub-donate-form" class="card" novalidate>
+    <span class="dash-chip">Volunteer Blood Donation Appeal</span>
+    <h2 style="margin-top:6px">Submit Blood Donation Appeal (3-Day Lab Screening)</h2>
+    <p class="hint">Want to donate blood? Submit your appeal below. Once accepted by the hospital, visit within <b>3 days</b> for blood group &amp; lab verification—once cleared by the lab, your blood unit enters live stock. Unverified appeals auto-expire after 3 days.</p>
+    <div class="row3">
+      <label>Select Hospital / Blood Bank<select id="pd-bank" required></select><small class="err" id="e-pd-bank"></small></label>
+      <label>Your Name<input id="pd-name" placeholder="e.g. Muhammad Ali" required><small class="err" id="e-pd-name"></small></label>
+      <label>CNIC (XXXXX-XXXXXXX-X)<input id="pd-cnic" inputmode="numeric" maxlength="15" placeholder="42101-1234567-8" required><small class="err" id="e-pd-cnic"></small></label>
+    </div>
+    <div class="row3">
+      <label>Claimed Blood Group (Will be verified in Lab)<select id="pd-group" required></select><small class="err" id="e-pd-group"></small></label>
+      <label>Phone (03XX-XXXXXXX)<input id="pd-phone" inputmode="numeric" maxlength="12" placeholder="0300-1234567" required><small class="err" id="e-pd-phone"></small></label>
+      <label>City<input id="pd-city" list="pub-city-list" placeholder="e.g. Bhakkar" required><small class="err" id="e-pd-city"></small></label>
+    </div>
+    <button class="btn" type="submit">Submit Donation Appeal (Valid for 3 Days)</button>
+    <div id="pd-result" aria-live="polite"></div>
+  </form>
+  <datalist id="pub-city-list"><option>Bhakkar</option><option>Islamabad</option><option>Rawalpindi</option><option>Lahore</option><option>Karachi</option><option>Multan</option></datalist>
+
+  <div class="card" id="sec-track-appeal">
+    <span class="dash-chip">Appeal Status Checker</span>
+    <h2 style="margin-top:6px">Check My Donation Appeal Status</h2>
+    <p class="hint">Enter your <b>CNIC</b>, <b>Phone (03XX-XXXXXXX)</b>, or <b>Appeal Unit ID (e.g. U-0005)</b> to see if your appeal is Pending, Accepted, Cleared/In Stock, or Rejected.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <input id="track-appeal-input" placeholder="e.g. 42101-1234567-8, 0300-1234567, or U-0005" style="margin:0;max-width:340px">
+      <button type="button" class="btn" id="track-appeal-btn">Check Status</button>
+    </div>
+    <div id="track-appeal-result" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="tab-match" class="panel">
+  <div class="card">
+    <div class="bar">
+      <h2>Emergency Donor Matcher &amp; WhatsApp Appeal Card</h2>
+      <div class="filters">
+        <select id="m-group"></select>
+        <select id="m-city"></select>
+        <input id="m-hosp" placeholder="Hospital name (for Appeal Card)">
+        <button type="button" class="btn ghost dark sm" id="copy-broadcast-btn">Copy Group Broadcast</button>
+      </div>
+    </div>
+    <p class="hint" id="m-note"></p>
+    <div class="scroll" id="m-table"></div>
+  </div>
+  <div class="card"><h2>Critical Low-Stock Alerts (Under 2 Units)</h2><div id="low-alerts"></div></div>
+</section>
+
+<section id="tab-donors" class="panel">
+  <div class="card">
+    <div class="bar">
+      <h2>Pending / Accepted Walk-In Donation Appeals (3-Day Lab Window)</h2>
+    </div>
+    <p class="hint">Donors who submitted a blood donation appeal and are awaiting hospital lab test verification within 3 days.</p>
+    <div class="scroll" id="pub-appeals-table"></div>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <h2>Registered Donors <small id="donor-count"></small></h2>
+      <div class="filters">
+        <input id="f-search" type="search" placeholder="Search name, city, hospital">
+        <select id="f-group"></select>
+        <select id="f-elig"><option value="">All eligibility</option><option value="eligible">Eligible now</option><option value="cooldown">In 90-day cooldown</option></select>
+      </div>
+    </div>
+    <div class="scroll" id="donor-table"></div>
+  </div>
+</section>
+</main>
+
+<div id="toast" role="status"></div>
+<script type="module" src="app.js?v=34"></script>
+<script>
+(function(){
+  const GROUPS = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+  const CAN_GIVE_TO = {
+    'O-': GROUPS,
+    'O+': ['O+','A+','B+','AB+'],
+    'A-': ['A-','A+','AB-','AB+'],
+    'A+': ['A+','AB+'],
+    'B-': ['B-','B+','AB-','AB+'],
+    'B+': ['B+','AB+'],
+    'AB-': ['AB-','AB+'],
+    'AB+': ['AB+']
+  };
+  const CAN_RECEIVE_FROM = {
+    'O-': ['O-'],
+    'O+': ['O+','O-'],
+    'A-': ['A-','O-'],
+    'A+': ['A+','A-','O+','O-'],
+    'B-': ['B-','O-'],
+    'B+': ['B+','B-','O+','O-'],
+    'AB-': ['AB-','A-','B-','O-'],
+    'AB+': GROUPS
+  };
+
+  let activeGrp = 'O+';
+  function renderCompat(grp){
+    activeGrp = grp || activeGrp;
+    const pillsEl = document.getElementById('compat-group-pills');
+    const boxEl = document.getElementById('compat-detail-box');
+    if (pillsEl) {
+      pillsEl.innerHTML = GROUPS.map(g =>
+        `<button type="button" class="pill ${g === activeGrp ? 'active' : ''}" data-compat-grp="${g}">${g}</button>`
+      ).join('');
+    }
+    if (boxEl) {
+      const giveChips = (CAN_GIVE_TO[activeGrp] || []).map(x => `<span class="badge ok">${x}</span>`).join('');
+      const recChips = (CAN_RECEIVE_FROM[activeGrp] || []).map(x => `<span class="badge mute">${x}</span>`).join('');
+      boxEl.innerHTML = `
+        <div class="compat-item">
+          <small><b>${activeGrp}</b> can donate blood to:</small>
+          <div class="compat-chips">${giveChips}</div>
+        </div>
+        <div class="compat-item">
+          <small><b>${activeGrp}</b> can receive blood from:</small>
+          <div class="compat-chips">${recChips}</div>
+        </div>
+      `;
+    }
+  }
+
+  const drawer = document.getElementById('vdrawer');
+  function toggleDrawer(forceState){
+    const nextOpen = typeof forceState === 'boolean' ? forceState : !drawer?.classList.contains('open');
+    drawer?.classList.toggle('open', nextOpen);
+    document.body.classList.toggle('sidebar-open', nextOpen);
+  }
+
+  document.getElementById('open-vdrawer-btn')?.addEventListener('click', () => toggleDrawer());
+  document.getElementById('close-vdrawer-btn')?.addEventListener('click', () => toggleDrawer(false));
+
+  document.addEventListener('click', e => {
+    const cg = e.target.closest('[data-compat-grp]');
+    if (cg) renderCompat(cg.dataset.compatGrp);
+
+    const vItem = e.target.closest('[data-vnav-tab]');
+    if (vItem) {
+      document.querySelectorAll('.v-nav-item').forEach(x => x.classList.toggle('active', x === vItem));
+      const tabName = vItem.dataset.vnavTab;
+      const tabBtn = document.querySelector(`.tab[data-tab="${tabName}"]`);
+      if (tabBtn) tabBtn.click();
+      if (window.innerWidth < 860) toggleDrawer(false);
+      const targetId = vItem.dataset.vnavTarget;
+      if (targetId) {
+        setTimeout(() => {
+          const el = document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  });
+
+  renderCompat('O+');
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
